@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "ignorePatterns": [],
+  "arrowParens": "avoid", // 箭头函数尽可能省略圆括号
+  "singleAttributePerLine": true, // jsx每行一个属性
+  // "singleQuote": true, // 优先使用单引号
+  "semi": true // 语句结束带分号
+  // "experimentalSortImports": {
+  //   // import 排序
+  //   "groups": [
+  //     ["side-effect"], // import 'xxx';
+  //     ["builtin"], // import fs from 'node:fs';
+  //     ["external", "external-type"], // import React from 'react';
+  //     ["internal", "internal-type"], // import { Button } from '@/components/Button';
+  //     ["parent", "parent-type"], // import { debounce } from '../utils';
+  //     ["sibling", "sibling-type"], // import validate from './validate';
+  //     ["index", "index-type"] // import api from './';
+  //   ]
+  // }
+}

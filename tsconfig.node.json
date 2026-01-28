@@ -1,0 +1,10 @@
+{
+  "include": ["src/extension", "src/shared"],
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "sourceMap": true,
+    "rootDir": "src",
+    "strict": true
+  }
+}

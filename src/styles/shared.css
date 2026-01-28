@@ -1,0 +1,17 @@
+/* 共享css */
+
+body {
+  padding: 0 12px;
+}
+
+et-editor.et {
+  padding: 0 22px;
+}
+
+et-body.et {
+  min-height: calc(100vh - 34px);
+}
+
+et-body > et-heading.et:first-child {
+  margin-top: 0.2em;
+}
