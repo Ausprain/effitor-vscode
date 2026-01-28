@@ -42,7 +42,8 @@ export interface ExplorerSettings {
   /** 是否禁用activity bar导览side bar */
   disabled?: boolean
   /**
-   * 指定从哪些目录中查找markdown文件，默认查找当前vscode窗口的所有工作区
+   * 指定从哪些目录中查找markdown文件，默认查找当前工作区;
+   * 每一项必须是从工作区根目录开始的路径，如`docs, dir/docs`
    */
   includes?: string[]
   /**

@@ -1,34 +1,45 @@
 import path from "path"
 
+import type { ConfigManager } from "../config"
+import type { ExplorerSettings } from "@/shared/settings"
 import * as vscode from "vscode"
 
 import { CONSTANTS } from "@/shared"
 
+import { extensionConstant } from "../constant"
+
 class EffitorTreeItem extends vscode.TreeItem {
-  constructor(
-    public override readonly label: string,
-    public override readonly collapsibleState: vscode.TreeItemCollapsibleState,
-    public override readonly resourceUri: vscode.Uri,
-  ) {
-    super(label, collapsibleState)
-    if (resourceUri) {
+  constructor(label: string, options?: vscode.TreeItem, canOpen = false) {
+    super(label, options?.collapsibleState)
+    Object.assign(this, options)
+    if (canOpen) {
       this.command = {
         command: CONSTANTS.COMMAND_OPEN_FILE,
         title: "Open with Effitor",
-        arguments: [resourceUri],
+        arguments: [this.resourceUri],
       }
-      this.iconPath = vscode.ThemeIcon.File
-    } else {
-      this.iconPath = vscode.ThemeIcon.Folder
     }
   }
 
-  public static fileToTreeItem(file: vscode.Uri) {
-    return new EffitorTreeItem(
-      path.basename(file.path),
-      vscode.TreeItemCollapsibleState.Collapsed,
-      file,
-    )
+  public static uriToTreeItem(uri: vscode.Uri) {
+    const isMd = uri.path.endsWith(".md")
+    const isEt = uri.path.endsWith(".et")
+    if (isMd || isEt) {
+      return new EffitorTreeItem(
+        path.basename(uri.path),
+        {
+          collapsibleState: vscode.TreeItemCollapsibleState.None,
+          resourceUri: uri,
+          iconPath: isEt ? extensionConstant.iconUri! : vscode.ThemeIcon.File,
+        },
+        true,
+      )
+    }
+    return new EffitorTreeItem(path.basename(uri.path), {
+      collapsibleState: vscode.TreeItemCollapsibleState.Collapsed,
+      resourceUri: uri,
+      iconPath: vscode.ThemeIcon.Folder,
+    })
   }
 }
 
@@ -38,10 +49,11 @@ export class EffitorTreeDataProvider implements vscode.TreeDataProvider<EffitorT
   readonly onDidChangeTreeData: vscode.Event<EffitorTreeItem | undefined | null | void> =
     this._onDidChangeTreeData.event
 
-  constructor(private readonly workspaceRoot?: string) {}
-
-  public static register(context: vscode.ExtensionContext) {
-    const treeDataProvider = new EffitorTreeDataProvider()
+  public static register(context: vscode.ExtensionContext, config: ConfigManager) {
+    const treeDataProvider = new EffitorTreeDataProvider(config.settings.explorer)
+    config.onDidChange((settings) => {
+      treeDataProvider._adoptSettings(settings.explorer)
+    })
     context.subscriptions.push(
       vscode.window.registerTreeDataProvider(CONSTANTS.VIEW_TREE_VIEW_ID, treeDataProvider),
       // 监听工作区变化
@@ -57,6 +69,37 @@ export class EffitorTreeDataProvider implements vscode.TreeDataProvider<EffitorT
     )
   }
 
+  private readonly _buildinExcludes = [
+    "node_modules",
+    "target",
+    "build",
+    "vendor",
+    "venv",
+    ".venv",
+    "__pycache__",
+    "dist",
+    ".git",
+  ]
+  private include = "**/*.{md,et}"
+  private exclude: string | undefined = undefined
+
+  constructor(settings?: ExplorerSettings) {
+    this._adoptSettings(settings)
+  }
+
+  private _adoptSettings(settings?: ExplorerSettings) {
+    if (!settings) {
+      return
+    }
+    const { includes, excludes } = settings
+    if (includes) {
+      this.include = `{${includes.join(",")}}/**/*.{md,et}`
+    }
+    if (excludes) {
+      this.exclude = `**/{${[...new Set([...this._buildinExcludes, ...excludes])].join(",")}}/**`
+    }
+  }
+
   refresh(): void {
     this._onDidChangeTreeData.fire()
   }
@@ -65,23 +108,63 @@ export class EffitorTreeDataProvider implements vscode.TreeDataProvider<EffitorT
     return element
   }
 
+  /**
+   * 获取根数据，或尝试展开某个`vscode.TreeItemCollapsibleState.Collapsed`的`element`时调用
+   */
   async getChildren(element?: EffitorTreeItem): Promise<EffitorTreeItem[]> {
+    // 获取工作区根目录, 暂且只处理一个工作区
+    const workspace = vscode.workspace.workspaceFolders?.[0]
+    if (!workspace) {
+      return []
+    }
     if (element) {
-      const files = await vscode.workspace.findFiles(path.join(element.resourceUri.fsPath, "*.md"))
-      return files.map(EffitorTreeItem.fileToTreeItem)
-    } else {
-      // 获取工作区根目录
-      const workspaceFolders = vscode.workspace.workspaceFolders
-      if (!workspaceFolders) {
-        return []
+      if (element.resourceUri) {
+        // 获取当前目录相对于工作区根目录的相对路径
+        const basePath = path.relative(workspace.uri.fsPath, element.resourceUri.fsPath)
+        // 找当前目录内的md文件
+        const uris = await vscode.workspace.findFiles(
+          path.join(basePath, "**/*.{md,et}"),
+          this.exclude,
+        )
+        return this._parseChildren(uris, element.resourceUri)
       }
-      console.log("worker space folders", workspaceFolders)
-
-      // 遍历工作区中的 Markdown 文件
-      // const markdownFiles = await vscode.workspace.findFiles("**/*.md");
-      // 实现目录树逻辑
-      // ...
+    } else {
+      // 找工作区内的所有md文件，展示顶层目录和文件
+      const uris = await vscode.workspace.findFiles(this.include, this.exclude)
+      return this._parseChildren(uris, workspace.uri)
     }
     return []
+  }
+
+  /**
+   * 处理找到的文件
+   * @param files
+   * @param baseUri 基准目录路径, 返回该目录下含有md文件的子目录，以及其直接md子文件
+   * @returns TreeItem 先目录后文件
+   */
+  private _parseChildren(files: vscode.Uri[], baseUri: vscode.Uri) {
+    // 基准目录下的文件
+    const dirUris: vscode.Uri[] = []
+    // 基准目录下内部含md文件的子目录
+    const fileUris: vscode.Uri[] = []
+    // 目录去重
+    const dirMap: Record<string, string> = {}
+    // vscode.workspace.findFiles的结果是逆序的，这里倒序插入
+    for (let i = files.length - 1; i >= 0; i--) {
+      const file = files[i]!
+      const parts = path.relative(baseUri.fsPath, file.fsPath).split(path.sep)
+      if (parts.length <= 1) {
+        fileUris.push(file)
+      } else {
+        const firstDir = parts[0]!
+        if (!dirMap[firstDir]) {
+          dirMap[firstDir] = firstDir
+          dirUris.push(vscode.Uri.joinPath(baseUri, firstDir))
+        }
+      }
+    }
+    return dirUris
+      .map(EffitorTreeItem.uriToTreeItem)
+      .concat(fileUris.map(EffitorTreeItem.uriToTreeItem))
   }
 }

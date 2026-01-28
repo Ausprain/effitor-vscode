@@ -17,7 +17,7 @@ export function activate(context: vscode.ExtensionContext) {
   extensionConstant.init(context)
   EffitorPreviewPanel.register(context)
   EffitorTextEditorProvider.register(context)
-  EffitorTreeDataProvider.register(context)
+  EffitorTreeDataProvider.register(context, config)
 }
 
 // This method is called when your extension is deactivated
