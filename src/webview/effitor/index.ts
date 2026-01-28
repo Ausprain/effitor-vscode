@@ -3,17 +3,19 @@
  * 此脚本通过 window.__vs_EffitorCreated 来挂载编辑器
  */
 
-import "@effitor/themes/default/index.css";
+import "@effitor/themes/default/index.css"
 
-import type { EditorPlugin } from "effitor";
-import { Effitor } from "effitor";
+import { EtListItemElement } from "@effitor/plugin-list"
+import { EtTableCellElement } from "@effitor/plugin-table"
+import type { EditorPlugin } from "effitor"
+import { Effitor } from "effitor"
 import {
   // useCounterAssist,
   useDialogAssist,
   useDropdownAssist,
   useMessageAssist,
   usePopupAssist,
-} from "effitor/assists";
+} from "effitor/assists"
 import {
   useBlockquotePlugin,
   useCodePlugin,
@@ -23,10 +25,7 @@ import {
   useMarkPlugin,
   useMediaPlugin,
   useTablePlugin,
-} from "effitor/plugins";
-
-import { EtListItemElement } from "@effitor/plugin-list";
-import { EtTableCellElement } from "@effitor/plugin-table";
+} from "effitor/plugins"
 
 const plugins: EditorPlugin[] = [
   useMarkPlugin({
@@ -175,19 +174,19 @@ const plugins: EditorPlugin[] = [
   {
     name: "effitor-vscode-colortheme",
     effector: {
-      onMounted: ctx => {
+      onMounted: (ctx) => {
         if (window.__vs_isColorSchemeDark) {
-          (ctx.root as HTMLElement).classList?.add("Et--dark");
+          ;(ctx.root as HTMLElement).classList?.add("Et--dark")
         }
       },
     },
   },
-];
+]
 
 window.__vs_createEffitor?.(async ({ type, onInfo }) => {
-  let assists = [];
+  let assists = []
   if (type === "preview") {
-    assists = [useDialogAssist(), usePopupAssist()];
+    assists = [useDialogAssist(), usePopupAssist()]
   } else {
     assists = [
       useDialogAssist(),
@@ -201,7 +200,7 @@ window.__vs_createEffitor?.(async ({ type, onInfo }) => {
           : void 0,
       ),
       usePopupAssist(),
-    ];
+    ]
   }
   return new Effitor({
     readonly: type === "preview",
@@ -210,5 +209,5 @@ window.__vs_createEffitor?.(async ({ type, onInfo }) => {
     },
     assists,
     plugins,
-  });
-});
+  })
+})

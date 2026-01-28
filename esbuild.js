@@ -1,7 +1,7 @@
-const esbuild = require("esbuild");
+const esbuild = require("esbuild")
 
-const production = process.argv.includes("--production");
-const watch = process.argv.includes("--watch");
+const production = process.argv.includes("--production")
+const watch = process.argv.includes("--watch")
 
 /**
  * @type {import('esbuild').Plugin}
@@ -11,17 +11,17 @@ const esbuildProblemMatcherPlugin = {
 
   setup(build) {
     build.onStart(() => {
-      console.log("[watch] build started");
-    });
-    build.onEnd(result => {
+      console.log("[watch] build started")
+    })
+    build.onEnd((result) => {
       result.errors.forEach(({ text, location }) => {
-        console.error(`✘ [ERROR] ${text}`);
-        console.error(`    ${location.file}:${location.line}:${location.column}:`);
-      });
-      console.log("[watch] build finished");
-    });
+        console.error(`✘ [ERROR] ${text}`)
+        console.error(`    ${location.file}:${location.line}:${location.column}:`)
+      })
+      console.log("[watch] build finished")
+    })
   },
-};
+}
 
 const main = async () => {
   // ExecSync("npm exec vite build");
@@ -40,7 +40,7 @@ const main = async () => {
     ],
     sourcemap: !production,
     sourcesContent: false,
-  });
+  })
   const webviewCtx = await esbuild.context({
     entryPoints: [
       "src/webview/effitor/index.ts",
@@ -65,20 +65,20 @@ const main = async () => {
       ".woff": "file",
       ".woff2": "file",
     },
-  });
+  })
 
   if (watch) {
-    await ctx.watch();
-    await webviewCtx.watch();
+    await ctx.watch()
+    await webviewCtx.watch()
   } else {
-    await ctx.rebuild();
-    await ctx.dispose();
-    await webviewCtx.rebuild();
-    await webviewCtx.dispose();
+    await ctx.rebuild()
+    await ctx.dispose()
+    await webviewCtx.rebuild()
+    await webviewCtx.dispose()
   }
-};
+}
 
-main().catch(error => {
-  console.error(error);
-  process.exit(1);
-});
+main().catch((error) => {
+  console.error(error)
+  process.exit(1)
+})

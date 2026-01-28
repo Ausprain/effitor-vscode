@@ -20,7 +20,7 @@
 pre-commit:
   parallel: true
   jobs:
-    - run: npm exec oxlint --fix {staged_files}
+    - run: npm exec oxlint -- --fix {staged_files}
       glob: "*.{js,ts,jsx,tsx}"
       stage_fixed: true
 

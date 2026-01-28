@@ -1,11 +1,13 @@
-import * as vscode from "vscode";
-import { getIpcMain, isDarkTheme } from "../utils";
-import { getNonce } from "../utils";
-import { CONSTANTS } from "@/shared";
-import type { EditorReceiveMessages, EditorSendMessages } from "@/shared/ports";
-import { extensionConstant } from "../constant";
+import type { EditorReceiveMessages, EditorSendMessages } from "@/shared/ports"
+import * as vscode from "vscode"
 
-type EditorIPC = ReturnType<typeof getIpcMain<EditorReceiveMessages, EditorSendMessages>>;
+import { CONSTANTS } from "@/shared"
+
+import { extensionConstant } from "../constant"
+import { getIpcMain, isDarkTheme } from "../utils"
+import { getNonce } from "../utils"
+
+type EditorIPC = ReturnType<typeof getIpcMain<EditorReceiveMessages, EditorSendMessages>>
 
 export class EffitorTextEditorProvider implements vscode.CustomTextEditorProvider {
   public static register(context: vscode.ExtensionContext) {
@@ -21,9 +23,9 @@ export class EffitorTextEditorProvider implements vscode.CustomTextEditorProvide
       ),
       vscode.commands.registerCommand(CONSTANTS.COMMAND_OPEN_FILE, async (uri: vscode.Uri) => {
         // 使用 Custom Editor 打开文件
-        await vscode.commands.executeCommand("vscode.openWith", uri, CONSTANTS.EDITOR_VIEW_TYPE);
+        await vscode.commands.executeCommand("vscode.openWith", uri, CONSTANTS.EDITOR_VIEW_TYPE)
       }),
-    );
+    )
   }
 
   private constructor(private readonly context: vscode.ExtensionContext) {}
@@ -37,12 +39,12 @@ export class EffitorTextEditorProvider implements vscode.CustomTextEditorProvide
     webviewPanel.webview.options = {
       enableScripts: true,
       localResourceRoots: [this.context.extensionUri],
-    };
+    }
 
     // 设置 Webview 内容
-    webviewPanel.webview.html = this._getHtmlForWebview(webviewPanel.webview);
+    webviewPanel.webview.html = this._getHtmlForWebview(webviewPanel.webview)
     if (extensionConstant.iconPath) {
-      webviewPanel.iconPath = extensionConstant.iconPath;
+      webviewPanel.iconPath = extensionConstant.iconPath
     }
 
     // 处理消息通信
@@ -52,28 +54,28 @@ export class EffitorTextEditorProvider implements vscode.CustomTextEditorProvide
         webviewPanel.webview,
         this.context.subscriptions,
       ),
-    );
+    )
   }
 
   private _getHtmlForWebview(webview: vscode.Webview): string {
     // 获取本地资源路径
     const scriptUri = webview.asWebviewUri(
       vscode.Uri.joinPath(this.context.extensionUri, "dist", "webview", "editor.js"),
-    );
+    )
     const styleUri = webview.asWebviewUri(
       vscode.Uri.joinPath(this.context.extensionUri, "dist", "webview", "editor.css"),
-    );
+    )
     const effitorUri = webview.asWebviewUri(
       vscode.Uri.joinPath(this.context.extensionUri, "dist", "webview", "effitor.js"),
-    );
+    )
     const effitorStyleUri = webview.asWebviewUri(
       vscode.Uri.joinPath(this.context.extensionUri, "dist", "webview", "effitor.css"),
-    );
+    )
 
-    const scriptContent = `window.__vs_isColorSchemeDark=${isDarkTheme()};`;
+    const scriptContent = `window.__vs_isColorSchemeDark=${isDarkTheme()};`
 
     // Use a nonce to only allow specific scripts to be run
-    const nonce = getNonce();
+    const nonce = getNonce()
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -104,33 +106,33 @@ export class EffitorTextEditorProvider implements vscode.CustomTextEditorProvide
   <script nonce="${nonce}" src="${scriptUri}"></script>
   <script nonce="${nonce}" type="module" src="${effitorUri}"></script>
 </body>
-</html>`;
+</html>`
   }
 
   private _resolveIpc(document: vscode.TextDocument, ipc: EditorIPC) {
     ipc.listen("ready", () => {
-      ipc.send({ type: "updateConfig", colorScheme: isDarkTheme() ? "dark" : "light" });
+      ipc.send({ type: "updateConfig", colorScheme: isDarkTheme() ? "dark" : "light" })
       // 初始化内容
-      this._updateContent(document, ipc);
-    });
+      this._updateContent(document, ipc)
+    })
 
     // 监听文档变化, 通知webview更新
     vscode.workspace.onDidChangeTextDocument(
-      e => {
-        console.warn("onDidChangeTextDocument", document.version);
+      (e) => {
+        console.warn("onDidChangeTextDocument", document.version)
         // vscode中资源uri是唯一的，不同时期可能由不同document管理，此处需要通过uri判断是同一个文档
         if (e.document.uri.toString() === document.uri.toString()) {
-          this._updateContent(e.document, ipc);
+          this._updateContent(e.document, ipc)
         }
       },
       undefined,
       // 扩展停用或编辑器关闭时清理订阅
       this.context.subscriptions,
-    );
+    )
     // 监听webview “更新文档” 消息
-    ipc.listen("updateDocument", async data => {
-      await this._updateDocument(document, data.content);
-    });
+    ipc.listen("updateDocument", async (data) => {
+      await this._updateDocument(document, data.content)
+    })
   }
 
   private _updateContent(document: vscode.TextDocument, ipc: EditorIPC) {
@@ -138,12 +140,12 @@ export class EffitorTextEditorProvider implements vscode.CustomTextEditorProvide
       type: "updateContent",
       content: document.getText(),
       filePath: document.fileName,
-    });
+    })
   }
 
   private async _updateDocument(document: vscode.TextDocument, newContent: string) {
     // 创建一个vscode编辑对象来替换整个文档内容（以支持vscode内置的undo/redo）
-    const edit = new vscode.WorkspaceEdit();
+    const edit = new vscode.WorkspaceEdit()
     edit.replace(
       document.uri,
       new vscode.Range(
@@ -153,10 +155,10 @@ export class EffitorTextEditorProvider implements vscode.CustomTextEditorProvide
         document.lineAt(document.lineCount - 1).text.length,
       ),
       newContent,
-    );
+    )
 
     // 应用编辑
-    await vscode.workspace.applyEdit(edit);
-    await vscode.workspace.save(document.uri);
+    await vscode.workspace.applyEdit(edit)
+    await vscode.workspace.save(document.uri)
   }
 }

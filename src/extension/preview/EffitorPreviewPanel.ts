@@ -1,47 +1,48 @@
-import * as vscode from "vscode";
+import { basename } from "path"
 
-import { CONSTANTS } from "@/shared";
+import type { PreviewReceiveMessages, PreviewSendMessages } from "@/shared/ports"
+import * as vscode from "vscode"
 
-import type { PreviewReceiveMessages, PreviewSendMessages } from "@/shared/ports";
-import { basename } from "path";
-import { extensionConstant } from "../constant";
-import { getIpcMain, getNonce, isDarkTheme } from "../utils";
+import { CONSTANTS } from "@/shared"
+
+import { extensionConstant } from "../constant"
+import { getIpcMain, getNonce, isDarkTheme } from "../utils"
 
 export class EffitorPreviewPanel {
-  public static currentPanel: EffitorPreviewPanel | undefined;
-  private readonly _ipc: ReturnType<typeof getIpcMain<PreviewReceiveMessages, PreviewSendMessages>>;
-  private readonly _panel: vscode.WebviewPanel;
-  private readonly _extensionUri: vscode.Uri;
-  private _disposables: vscode.Disposable[] = [];
-  private _currentDocument: vscode.TextDocument | undefined;
-  private _documentPreviousVersion: number = -1;
+  public static currentPanel: EffitorPreviewPanel | undefined
+  private readonly _ipc: ReturnType<typeof getIpcMain<PreviewReceiveMessages, PreviewSendMessages>>
+  private readonly _panel: vscode.WebviewPanel
+  private readonly _extensionUri: vscode.Uri
+  private _disposables: vscode.Disposable[] = []
+  private _currentDocument: vscode.TextDocument | undefined
+  private _documentPreviousVersion: number = -1
 
   public static get isVisible(): boolean {
-    return !!this.currentPanel && this.currentPanel._panel.visible;
+    return !!this.currentPanel && this.currentPanel._panel.visible
   }
 
   public static get viewColumn(): vscode.ViewColumn | undefined {
-    return this.currentPanel && this.currentPanel._panel.viewColumn;
+    return this.currentPanel && this.currentPanel._panel.viewColumn
   }
 
   public static register(context: vscode.ExtensionContext) {
     context.subscriptions.push(
       // 注册预览命令
       vscode.commands.registerCommand(CONSTANTS.COMMAND_PREVIEW, () => {
-        const editor = vscode.window.activeTextEditor;
+        const editor = vscode.window.activeTextEditor
         if (editor) {
-          EffitorPreviewPanel.createOrShow(context.extensionUri, editor.document);
+          EffitorPreviewPanel.createOrShow(context.extensionUri, editor.document)
         }
       }),
       // 监听文档变化，自动更新预览
       // TODO 只有当存在preview时才需要监听, 因为该方法会监听所有文档的变化
-      vscode.workspace.onDidChangeTextDocument(event => {
+      vscode.workspace.onDidChangeTextDocument((event) => {
         if (event.document.languageId === "markdown" && EffitorPreviewPanel.currentPanel) {
-          EffitorPreviewPanel.currentPanel.updateContent(event.document);
+          EffitorPreviewPanel.currentPanel.updateContent(event.document)
         }
       }),
       // 活跃编辑器切换时，更新Preview
-      vscode.window.onDidChangeActiveTextEditor(e => {
+      vscode.window.onDidChangeActiveTextEditor((e) => {
         // 当聚焦非TextEditor时也会触发此事件，但e为undefined
         if (
           !e ||
@@ -51,75 +52,75 @@ export class EffitorPreviewPanel {
           // 活跃编辑器与preview面板在同一列时不显示
           e.viewColumn === EffitorPreviewPanel.viewColumn
         ) {
-          return;
+          return
         }
-        this.revealPanel(e.document);
+        this.revealPanel(e.document)
       }),
-    );
+    )
   }
 
   private constructor(panel: vscode.WebviewPanel, extensionUri: vscode.Uri) {
-    this._panel = panel;
-    this._extensionUri = extensionUri;
+    this._panel = panel
+    this._extensionUri = extensionUri
 
     // 设置 Webview 选项
     this._panel.webview.options = {
       enableScripts: true,
       // localResourceRoots: [this._extensionUri],
-    };
+    }
 
     // 设置 Webview 内容
-    this._panel.webview.html = this._getHtmlForWebview(this._panel.webview);
+    this._panel.webview.html = this._getHtmlForWebview(this._panel.webview)
 
     // 处理消息
     this._ipc = getIpcMain<PreviewReceiveMessages, PreviewSendMessages>(
       this._panel.webview,
       this._disposables,
-    );
+    )
     this._ipc.listen("ready", () => {
-      this.updateConfig();
+      this.updateConfig()
       // Webview 已准备就绪，可以发送数据
       if (this._currentDocument) {
-        this._changeDocument(this._currentDocument);
+        this._changeDocument(this._currentDocument)
       }
-    });
+    })
 
     // 处理面板关闭
-    this._panel.onDidDispose(() => this.dispose(), null, this._disposables);
+    this._panel.onDidDispose(() => this.dispose(), null, this._disposables)
   }
 
   /**
    * 将面板调入前台，没有面板则直接返回
    */
   public static revealPanel(document: vscode.TextDocument) {
-    const currPanel = EffitorPreviewPanel.currentPanel;
+    const currPanel = EffitorPreviewPanel.currentPanel
     if (!currPanel) {
-      return;
+      return
     }
     if (
       currPanel._currentDocument === document &&
       currPanel._currentDocument.version === document.version
     ) {
       // 文档没变, 不用更新
-      currPanel._panel.reveal(void 0, true);
-      return;
+      currPanel._panel.reveal(void 0, true)
+      return
     }
-    currPanel._changeDocument(document);
-    currPanel._updatePanelTitle(document);
-    currPanel._panel.reveal(void 0, true);
-    return;
+    currPanel._changeDocument(document)
+    currPanel._updatePanelTitle(document)
+    currPanel._panel.reveal(void 0, true)
+    return
   }
 
   public static createOrShow(extensionUri: vscode.Uri, document: vscode.TextDocument) {
     // 如果已有面板，重新显示
     if (EffitorPreviewPanel.currentPanel) {
-      this.revealPanel(document);
+      this.revealPanel(document)
     }
 
     // 创建新面板，在右侧显示
     const column = vscode.window.activeTextEditor?.viewColumn
       ? vscode.ViewColumn.Beside
-      : vscode.ViewColumn.One;
+      : vscode.ViewColumn.One
     const panel = vscode.window.createWebviewPanel(
       CONSTANTS.PREVIEW_VIEW_TYPE,
       this.__getPanelTitle(document),
@@ -132,34 +133,34 @@ export class EffitorPreviewPanel {
         // localResourceRoots: [extensionUri],   // 需要允许preview读取工作区下的图片来渲染markdown图片
         retainContextWhenHidden: true, // TODO 增加settings.backgroundPreview配置项控制
       },
-    );
+    )
     if (extensionConstant.iconPath) {
-      panel.iconPath = extensionConstant.iconPath;
+      panel.iconPath = extensionConstant.iconPath
     }
 
-    EffitorPreviewPanel.currentPanel = new EffitorPreviewPanel(panel, extensionUri);
-    EffitorPreviewPanel.currentPanel._changeDocument(document);
+    EffitorPreviewPanel.currentPanel = new EffitorPreviewPanel(panel, extensionUri)
+    EffitorPreviewPanel.currentPanel._changeDocument(document)
   }
 
   private _getHtmlForWebview(webview: vscode.Webview): string {
     // 获取本地资源路径
     const scriptUri = webview.asWebviewUri(
       vscode.Uri.joinPath(this._extensionUri, "dist", "webview", "preview.js"),
-    );
+    )
     const styleUri = webview.asWebviewUri(
       vscode.Uri.joinPath(this._extensionUri, "dist", "webview", "preview.css"),
-    );
+    )
     const effitorUri = webview.asWebviewUri(
       vscode.Uri.joinPath(this._extensionUri, "dist", "webview", "effitor.js"),
-    );
+    )
     const effitorStyleUri = webview.asWebviewUri(
       vscode.Uri.joinPath(this._extensionUri, "dist", "webview", "effitor.css"),
-    );
+    )
 
-    const scriptContent = `window.__vs_isColorSchemeDark=${isDarkTheme()};`;
+    const scriptContent = `window.__vs_isColorSchemeDark=${isDarkTheme()};`
 
     // Use a nonce to only allow specific scripts to be run
-    const nonce = getNonce();
+    const nonce = getNonce()
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -190,49 +191,49 @@ export class EffitorPreviewPanel {
   <script nonce="${nonce}" src="${scriptUri}"></script>
   <script nonce="${nonce}" type="module" src="${effitorUri}"></script>
 </body>
-</html>`;
+</html>`
   }
 
   private static __getPanelTitle(document: vscode.TextDocument): string {
-    return `Effitor Preview - ${basename(document.fileName)}`;
+    return `Effitor Preview - ${basename(document.fileName)}`
   }
 
   private _updatePanelTitle(document: vscode.TextDocument) {
-    this._panel.title = EffitorPreviewPanel.__getPanelTitle(document);
+    this._panel.title = EffitorPreviewPanel.__getPanelTitle(document)
   }
 
-  private __updateContentTimer: NodeJS.Timeout | undefined;
+  private __updateContentTimer: NodeJS.Timeout | undefined
   private _updatePreview(document: vscode.TextDocument) {
-    clearTimeout(this.__updateContentTimer);
+    clearTimeout(this.__updateContentTimer)
     this.__updateContentTimer = setTimeout(() => {
       this._ipc.send({
         type: "updateContent",
         content: document.getText(),
         filePath: document.fileName,
-      });
-    }, 1111);
+      })
+    }, 1111)
   }
   public _changeDocument(document: vscode.TextDocument) {
-    this._currentDocument = document;
-    this._documentPreviousVersion = document.version;
-    clearTimeout(this.__updateContentTimer);
+    this._currentDocument = document
+    this._documentPreviousVersion = document.version
+    clearTimeout(this.__updateContentTimer)
     this._ipc.send({
       type: "changeDocument",
       content: document.getText(),
       filePath: document.fileName,
-    });
+    })
   }
 
   public dispose() {
-    EffitorPreviewPanel.currentPanel = undefined;
+    EffitorPreviewPanel.currentPanel = undefined
 
     // 清理资源
-    this._panel.dispose();
+    this._panel.dispose()
 
     while (this._disposables.length) {
-      const x = this._disposables.pop();
+      const x = this._disposables.pop()
       if (x) {
-        x.dispose();
+        x.dispose()
       }
     }
   }
@@ -245,19 +246,19 @@ export class EffitorPreviewPanel {
       // theme: vscode.workspace.getConfiguration("effitor").get("theme"),
       // lineNumbers: vscode.workspace.getConfiguration("effitor").get("lineNumbers"),
       // fontSize: vscode.workspace.getConfiguration("effitor").get("fontSize"),
-    });
+    })
   }
 
   // 更新预览内容
   public updateContent(document: vscode.TextDocument) {
     if (this._currentDocument !== document) {
-      this._changeDocument(document);
-      return;
+      this._changeDocument(document)
+      return
     }
     if (this._documentPreviousVersion === document.version) {
-      return;
+      return
     }
-    this._documentPreviousVersion = document.version;
-    this._updatePreview(document);
+    this._documentPreviousVersion = document.version
+    this._updatePreview(document)
   }
 }

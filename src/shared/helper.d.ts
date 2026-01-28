@@ -1,6 +1,6 @@
 type Prettify<T> = {
-  [K in keyof T]: T[K];
-} & {};
+  [K in keyof T]: T[K]
+} & {}
 type OmitSignatureKey<T> = {
   [K in keyof T as number extends K
     ? never
@@ -8,5 +8,5 @@ type OmitSignatureKey<T> = {
       ? never
       : symbol extends K
         ? never
-        : K]: T[K];
-};
+        : K]: T[K]
+}

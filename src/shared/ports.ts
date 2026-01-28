@@ -1,8 +1,8 @@
-import type { MessageData } from "@/shared/ipc";
-import type { EditorSettings, PreviewSettings, TopLevelSettings } from "./settings";
+import type { EditorSettings, PreviewSettings, TopLevelSettings } from "./settings"
+import type { MessageData } from "@/shared/ipc"
 
 interface ReadyMessage extends MessageData {
-  type: "ready";
+  type: "ready"
 }
 
 /**
@@ -11,21 +11,21 @@ interface ReadyMessage extends MessageData {
 namespace PreviewMessage {
   /* ----------------------------------- preview webview send ----------------------------------- */
   export interface Ready extends ReadyMessage {
-    type: "ready";
+    type: "ready"
   }
   /* ----------------------------------- preview webview receive ----------------------------------- */
   export interface UpdateConfig extends MessageData, PreviewSettings, TopLevelSettings {
-    type: "updateConfig";
+    type: "updateConfig"
   }
   export interface UpdateContent extends MessageData {
-    type: "updateContent";
-    filePath: string;
-    content: string;
+    type: "updateContent"
+    filePath: string
+    content: string
   }
   export interface ChangeDocument extends MessageData {
-    type: "changeDocument";
-    filePath: string;
-    content: string;
+    type: "changeDocument"
+    filePath: string
+    content: string
   }
 }
 /**
@@ -34,20 +34,20 @@ namespace PreviewMessage {
 namespace EditorMessage {
   /* ----------------------------------- editor webview send ----------------------------------- */
   export interface Ready extends ReadyMessage {
-    type: "ready";
+    type: "ready"
   }
   export interface UpdateDocument extends MessageData {
-    type: "updateDocument";
-    content: string;
+    type: "updateDocument"
+    content: string
   }
   /* ----------------------------------- editor webview receive ----------------------------------- */
   export interface UpdateConfig extends MessageData, EditorSettings, TopLevelSettings {
-    type: "updateConfig";
+    type: "updateConfig"
   }
   export interface UpdateContent extends MessageData {
-    type: "updateContent";
-    filePath: string;
-    content: string;
+    type: "updateContent"
+    filePath: string
+    content: string
   }
 }
 /**
@@ -59,13 +59,13 @@ namespace EditorMessage {
 export type PreviewReceiveMessages =
   | PreviewMessage.UpdateConfig
   | PreviewMessage.UpdateContent
-  | PreviewMessage.ChangeDocument;
+  | PreviewMessage.ChangeDocument
 /** preview webview -> vscode */
-export type PreviewSendMessages = PreviewMessage.Ready;
+export type PreviewSendMessages = PreviewMessage.Ready
 /** vscode -> editor webview */
-export type EditorReceiveMessages = EditorMessage.UpdateConfig | EditorMessage.UpdateContent;
+export type EditorReceiveMessages = EditorMessage.UpdateConfig | EditorMessage.UpdateContent
 /** editor webview -> vscode */
-export type EditorSendMessages = EditorMessage.Ready | EditorMessage.UpdateDocument;
+export type EditorSendMessages = EditorMessage.Ready | EditorMessage.UpdateDocument
 
 // export type ExplorerReceiveMessages = never;
 // export type ExplorerSendMessages = never;

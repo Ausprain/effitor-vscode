@@ -52,9 +52,9 @@
 ```ts
 // extension.ts
 vscode.window.onDidChangeActiveTextEditor(
-  e => {
+  (e) => {
     if (e?.document.languageId === "markdown") {
-      EffitorPreviewPanel.createOrShow(context.extensionUri, e.document);
+      EffitorPreviewPanel.createOrShow(context.extensionUri, e.document)
       // create or show 内关键逻辑
       // 如果已有panel，reveal；
       // 判断document及document.version是否改变 -> 更新
@@ -62,7 +62,7 @@ vscode.window.onDidChangeActiveTextEditor(
   },
   undefined,
   context.subscriptions,
-);
+)
 ```
 
 ##### 3. 文件重命名
@@ -112,16 +112,16 @@ effitor被设计为以WYSIWYG方式编辑富文本，原生不支持markdown局�
 > 保存（手动按下，或定时保存）-> 立即发送`saveDocument` -> vscode创建一个edit，全量更新document, 然后save
 
 ```ts
-const edit = new vscode.WorkspaceEdit();
+const edit = new vscode.WorkspaceEdit()
 edit.replace(
   document.uri,
   new vscode.Range(0, 0, document.lineCount, document.lineAt(document.lineCount - 1).text.length),
   newContent,
-);
+)
 
 // 应用编辑
-await vscode.workspace.applyEdit(edit);
-await vscode.workspace.save(document.uri);
+await vscode.workspace.applyEdit(edit)
+await vscode.workspace.save(document.uri)
 ```
 
 ###### 在effitor粘贴文件
