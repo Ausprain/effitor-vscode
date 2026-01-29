@@ -89,11 +89,11 @@ export class EffitorTreeDataProvider implements vscode.TreeDataProvider<EffitorT
       return
     }
     const { includes, excludes } = settings
-    if (includes) {
+    if (includes && includes.length) {
       this.include = `{${includes.join(",")}}/**/*.{md,et}`
     }
     const excludeSet = new Set(this._buildinExcludes)
-    if (excludes) {
+    if (excludes && excludes.length) {
       excludes.forEach((exclude) => excludeSet.add(exclude))
     }
     this.exclude = `**/{${[...excludeSet.values()].join(",")}}/**`

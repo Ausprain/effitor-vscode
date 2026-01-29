@@ -221,6 +221,10 @@ export class EffitorPreviewPanel {
   private __updateContentTimer: NodeJS.Timeout | undefined
   private __previousUpdateTime = Number.MAX_SAFE_INTEGER
   private _updatePreview(document: vscode.TextDocument) {
+    if (this.__previousUpdateTime === Number.MAX_SAFE_INTEGER) {
+      this.__previousUpdateTime = Date.now()
+      return
+    }
     if (Date.now() - this.__previousUpdateTime > this._updateInterval) {
       return
     }
