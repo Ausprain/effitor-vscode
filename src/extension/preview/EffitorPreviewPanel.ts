@@ -5,6 +5,7 @@ import * as vscode from "vscode"
 
 import { CONSTANTS } from "@/shared"
 
+import { extensionConfig } from "../config"
 import { extensionConstant } from "../constant"
 import { getIpcMain, getNonce, isDarkTheme } from "../utils"
 
@@ -16,6 +17,9 @@ export class EffitorPreviewPanel {
   private _disposables: vscode.Disposable[] = []
   private _currentDocument: vscode.TextDocument | undefined
   private _documentPreviousVersion: number = -1
+  private _updateTimeout = 500
+  private _updateInterval = 1500
+  private _backgroundPreview = true
 
   public static get isVisible(): boolean {
     return !!this.currentPanel && this.currentPanel._panel.visible
@@ -85,8 +89,21 @@ export class EffitorPreviewPanel {
       }
     })
 
+    // 监听配置更改
+    const configListener = () => {
+      this.updateConfig()
+    }
+    extensionConfig.onDidChange(configListener)
+
     // 处理面板关闭
-    this._panel.onDidDispose(() => this.dispose(), null, this._disposables)
+    this._panel.onDidDispose(
+      () => {
+        this.dispose()
+        extensionConfig.removeChangeListener(configListener)
+      },
+      null,
+      this._disposables,
+    )
   }
 
   /**
@@ -106,7 +123,6 @@ export class EffitorPreviewPanel {
       return
     }
     currPanel._changeDocument(document)
-    currPanel._updatePanelTitle(document)
     currPanel._panel.reveal(void 0, true)
     return
   }
@@ -203,20 +219,29 @@ export class EffitorPreviewPanel {
   }
 
   private __updateContentTimer: NodeJS.Timeout | undefined
+  private __previousUpdateTime = Number.MAX_SAFE_INTEGER
   private _updatePreview(document: vscode.TextDocument) {
+    if (Date.now() - this.__previousUpdateTime > this._updateInterval) {
+      return
+    }
     clearTimeout(this.__updateContentTimer)
     this.__updateContentTimer = setTimeout(() => {
+      this.__previousUpdateTime = Date.now()
       this._ipc.send({
         type: "updateContent",
         content: document.getText(),
         filePath: document.fileName,
       })
-    }, 1111)
+    }, this._updateTimeout)
   }
   public _changeDocument(document: vscode.TextDocument) {
-    this._currentDocument = document
-    this._documentPreviousVersion = document.version
+    if (!EffitorPreviewPanel.isVisible && !this._backgroundPreview) {
+      return
+    }
     clearTimeout(this.__updateContentTimer)
+    this._currentDocument = document
+    this._updatePanelTitle(document)
+    this._documentPreviousVersion = document.version
     this._ipc.send({
       type: "changeDocument",
       content: document.getText(),
@@ -226,10 +251,8 @@ export class EffitorPreviewPanel {
 
   public dispose() {
     EffitorPreviewPanel.currentPanel = undefined
-
     // 清理资源
     this._panel.dispose()
-
     while (this._disposables.length) {
       const x = this._disposables.pop()
       if (x) {
@@ -240,17 +263,26 @@ export class EffitorPreviewPanel {
 
   // 更新上下文信息
   public updateConfig() {
+    const config = extensionConfig.settings.preview
+    if (config?.updateTimeout) {
+      this._updateTimeout = config.updateTimeout
+    }
+    if (config?.updateInterval) {
+      this._updateInterval = config.updateInterval
+    }
+    this._backgroundPreview = !!config?.backgroundPreview
     this._ipc.send({
       type: "updateConfig",
       colorScheme: isDarkTheme() ? "dark" : "light",
-      // theme: vscode.workspace.getConfiguration("effitor").get("theme"),
-      // lineNumbers: vscode.workspace.getConfiguration("effitor").get("lineNumbers"),
-      // fontSize: vscode.workspace.getConfiguration("effitor").get("fontSize"),
+      ...config,
     })
   }
 
   // 更新预览内容
   public updateContent(document: vscode.TextDocument) {
+    if (!EffitorPreviewPanel.isVisible && !this._backgroundPreview) {
+      return
+    }
     if (this._currentDocument !== document) {
       this._changeDocument(document)
       return

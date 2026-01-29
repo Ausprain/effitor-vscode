@@ -23,16 +23,14 @@ window.__vs_createEffitor = async (cb) => {
     editor.setColorScheme(data.colorScheme === "dark")
   })
   ipc.listen("updateContent", (data) => {
-    console.warn("preview updateContent")
     editor.fromMarkdown(data.content)
   })
 
   let changeDocumentTimer: number | undefined = void 0
   ipc.listen("changeDocument", (data) => {
-    console.warn("changeDocument")
     clearTimeout(changeDocumentTimer)
-    // changeDocumentTimer = setTimeout(() => {
-    editor.fromMarkdown(data.content)
-    // }, 100);
+    changeDocumentTimer = setTimeout(() => {
+      editor.fromMarkdown(data.content)
+    }, 150)
   })
 }
