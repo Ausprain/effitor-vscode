@@ -1,4 +1,6 @@
+import type { ConfigManager } from "../config"
 import type { EditorReceiveMessages, EditorSendMessages } from "@/shared/ports"
+import type { ExtensionSettings } from "@/shared/settings"
 import * as vscode from "vscode"
 
 import { CONSTANTS } from "@/shared"
@@ -10,7 +12,10 @@ import { getNonce } from "../utils"
 type EditorIPC = ReturnType<typeof getIpcMain<EditorReceiveMessages, EditorSendMessages>>
 
 export class EffitorTextEditorProvider implements vscode.CustomTextEditorProvider {
-  public static register(context: vscode.ExtensionContext) {
+  static readonly config: ConfigManager
+  public static register(context: vscode.ExtensionContext, config: ConfigManager) {
+    // @ts-ignore init
+    this.config = config
     context.subscriptions.push(
       vscode.window.registerCustomEditorProvider(
         CONSTANTS.EDITOR_VIEW_TYPE,
@@ -48,13 +53,16 @@ export class EffitorTextEditorProvider implements vscode.CustomTextEditorProvide
     }
 
     // 处理消息通信
-    this._resolveIpc(
+    const listener = this._resolveIpc(
       document,
       getIpcMain<EditorReceiveMessages, EditorSendMessages>(
         webviewPanel.webview,
         this.context.subscriptions,
       ),
     )
+    webviewPanel.onDidDispose(() => {
+      EffitorTextEditorProvider.config.removeChangeListener(listener)
+    })
   }
 
   private _getHtmlForWebview(webview: vscode.Webview): string {
@@ -111,17 +119,29 @@ export class EffitorTextEditorProvider implements vscode.CustomTextEditorProvide
 
   private _resolveIpc(document: vscode.TextDocument, ipc: EditorIPC) {
     ipc.listen("ready", () => {
-      ipc.send({ type: "updateConfig", colorScheme: isDarkTheme() ? "dark" : "light" })
+      ipc.send({
+        type: "updateConfig",
+        colorScheme: isDarkTheme() ? "dark" : "light",
+        ...EffitorTextEditorProvider.config.settings.editor,
+      })
       // 初始化内容
       this._updateContent(document, ipc)
     })
 
+    let documentPreviousVersion = 0
     // 监听文档变化, 通知webview更新
     vscode.workspace.onDidChangeTextDocument(
       (e) => {
-        console.warn("onDidChangeTextDocument", document.version)
         // vscode中资源uri是唯一的，不同时期可能由不同document管理，此处需要通过uri判断是同一个文档
-        if (e.document.uri.toString() === document.uri.toString()) {
+        if (
+          e.document.uri.toString() === document.uri.toString() &&
+          e.document.version > documentPreviousVersion
+        ) {
+          documentPreviousVersion = e.document.version
+          // 防止前端触发的更新行为触发重复更新
+          if (this._justUpdateDocumentId === e.document.fileName) {
+            return
+          }
           this._updateContent(e.document, ipc)
         }
       },
@@ -133,18 +153,45 @@ export class EffitorTextEditorProvider implements vscode.CustomTextEditorProvide
     ipc.listen("updateDocument", async (data) => {
       await this._updateDocument(document, data.content)
     })
+
+    // 监听配置变化
+    const configListener = (settings: ExtensionSettings) => {
+      ipc.send({
+        type: "updateConfig",
+        colorScheme: isDarkTheme() ? "dark" : "light",
+        ...settings.editor,
+      })
+    }
+    EffitorTextEditorProvider.config.onDidChange(configListener)
+    return configListener
   }
+
+  private _updateContentTimer: NodeJS.Timeout | undefined = undefined
 
   private _updateContent(document: vscode.TextDocument, ipc: EditorIPC) {
-    ipc.send({
-      type: "updateContent",
-      content: document.getText(),
-      filePath: document.fileName,
-    })
+    clearTimeout(this._updateContentTimer)
+    this._updateContentTimer = setTimeout(() => {
+      ipc.send({
+        type: "updateContent",
+        content: document.getText(),
+        filePath: document.fileName,
+      })
+    }, 333)
   }
 
+  /** 是否刚刚由effitor更改文档, 因为该行为也会触发onDidChangeDocument */
+  private _justUpdateDocumentId: string | null = null
   private async _updateDocument(document: vscode.TextDocument, newContent: string) {
-    // 创建一个vscode编辑对象来替换整个文档内容（以支持vscode内置的undo/redo）
+    this._justUpdateDocumentId = document.fileName
+    // 700ms内触发的onDidChangeDocument忽略
+    setTimeout(() => {
+      this._justUpdateDocumentId = null
+    }, 700)
+
+    // 保存文件，虽然两种方法都支持撤回，但官方更建议用WorkspaceEdit
+    // vscode.workspace.fs.writeFile(document.uri, new TextEncoder().encode(newContent))
+
+    // 创建一个vscode编辑对象来替换整个文档内容
     const edit = new vscode.WorkspaceEdit()
     edit.replace(
       document.uri,

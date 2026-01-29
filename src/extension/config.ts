@@ -1,9 +1,12 @@
-import type { VSEffitorSettings } from "@/shared/settings"
+import type { ExtensionSettings } from "@/shared/settings"
 import * as vscode from "vscode"
 
+import { CONSTANTS } from "@/shared"
+
 export type ConfigManager = {
-  settings: VSEffitorSettings
-  onDidChange: (listener: (settings: VSEffitorSettings) => void) => void
+  settings: ExtensionSettings
+  onDidChange: (listener: (settings: ExtensionSettings) => void) => void
+  removeChangeListener: (listener: Parameters<ConfigManager["onDidChange"]>[0]) => void
 }
 
 /**
@@ -17,10 +20,15 @@ export const getConfigManager = (context: vscode.ExtensionContext) => {
     onDidChange: (listener) => {
       listeners.push(listener)
     },
+    removeChangeListener: (listener) => {
+      const filter = listeners.filter((cb) => cb !== listener)
+      listeners.length = 0
+      listeners.push(...filter)
+    },
   }
   vscode.workspace.onDidChangeConfiguration(
     (e) => {
-      if (e.affectsConfiguration("effitor")) {
+      if (e.affectsConfiguration(CONSTANTS.EXTENSION_ID)) {
         const settings = getSettings()
         _config.settings = settings
         for (const listener of listeners) {
@@ -35,12 +43,13 @@ export const getConfigManager = (context: vscode.ExtensionContext) => {
   return _config
 }
 
-const getSettings = (): VSEffitorSettings => {
-  const config = vscode.workspace.getConfiguration("effitor")
+const getSettings = (): ExtensionSettings => {
+  const config = vscode.workspace.getConfiguration(CONSTANTS.EXTENSION_ID)
   // TODO 需要校验，config.get不会检查类型是否正确
   return {
+    colorScheme: config.get("colorScheme", void 0),
     editor: {
-      autoSave: config.get("editor.autoSave", 5000),
+      autoSave: config.get("editor.autoSave", void 0),
       assetsDir: config.get("editor.assetsDir", "${workspace}/assets"),
     },
     preview: {

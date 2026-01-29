@@ -1,4 +1,5 @@
 export const enum CONSTANTS {
+  EXTENSION_ID = "effitor-vscode",
   EFFITOR_HOST_DIV_ID = "effitor-host",
   PREVIEW_VIEW_TYPE = "effitor-vscode.previewView",
   EDITOR_VIEW_TYPE = "effitor-vscode.editorView",

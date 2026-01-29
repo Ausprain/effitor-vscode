@@ -2,7 +2,7 @@
  * 扩展配置项
  */
 
-export interface VSEffitorSettings extends TopLevelSettings {
+export interface ExtensionSettings extends TopLevelSettings {
   editor?: EditorSettings
   preview?: PreviewSettings
   explorer?: ExplorerSettings
@@ -17,7 +17,7 @@ export interface EffitorSettings {
   effitor?: {}
 }
 export interface EditorSettings extends EffitorSettings {
-  /** 自动保存间隔 (毫秒), 默认5000, 最小值为2000 */
+  /** 每次编辑后多少毫秒自动保存, 最小值为1000；未设置时不会自动保存，须手动保存才会写入磁盘 */
   autoSave?: number
   /**
    * 粘贴图片/音/视频时，文件保存目录;

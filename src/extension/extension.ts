@@ -16,7 +16,7 @@ export function activate(context: vscode.ExtensionContext) {
   // 初始化全局常量
   extensionConstant.init(context)
   EffitorPreviewPanel.register(context)
-  EffitorTextEditorProvider.register(context)
+  EffitorTextEditorProvider.register(context, config)
   EffitorTreeDataProvider.register(context, config)
 }
 

@@ -1,8 +1,9 @@
-import type { Effitor } from "effitor"
+import type { EditorPlugin, Effitor } from "effitor"
 
 export interface CreateEffitorOptions {
   type: "editor" | "preview"
   onInfo?: (msg: string, type: string) => void
+  plugins?: EditorPlugin[]
 }
 
 declare global {

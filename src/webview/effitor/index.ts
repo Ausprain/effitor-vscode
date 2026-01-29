@@ -27,7 +27,7 @@ import {
   useTablePlugin,
 } from "effitor/plugins"
 
-const plugins: EditorPlugin[] = [
+const buintinPlugins: EditorPlugin[] = [
   useMarkPlugin({
     needMarkEffectElementCtors: [EtListItemElement, EtTableCellElement],
   }),
@@ -183,7 +183,7 @@ const plugins: EditorPlugin[] = [
   },
 ]
 
-window.__vs_createEffitor?.(async ({ type, onInfo }) => {
+window.__vs_createEffitor?.(async ({ type, onInfo, plugins }) => {
   let assists = []
   if (type === "preview") {
     assists = [useDialogAssist(), usePopupAssist()]
@@ -208,6 +208,6 @@ window.__vs_createEffitor?.(async ({ type, onInfo }) => {
       AUTO_CREATE_FIRST_PARAGRAPH: false,
     },
     assists,
-    plugins,
+    plugins: [...buintinPlugins, ...(plugins ?? [])],
   })
 })
