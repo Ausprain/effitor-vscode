@@ -136,7 +136,7 @@
             "default": 1500,
             "markdownDescription": "The force update delay of the preview, must be greater than `updateTimeout`"
           },
-          "effitor-vscode.preview.backgroundPrevew": {
+          "effitor-vscode.preview.backgroundPreview": {
             "type": "boolean",
             "default": true,
             "markdownDescription": "Whether to update the preview in the background."

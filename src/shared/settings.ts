@@ -36,7 +36,7 @@ export interface PreviewSettings extends EffitorSettings {
    * 当预览webview不可见时（后台）是否依然渲染当前活跃的markdown, 默认true；
    * 当设置为false时，每次将preview页面置于后台（不可见）后，都会卸载，在再次可见时重新渲染
    */
-  backgroundPrevew?: boolean
+  backgroundPreview?: boolean
 }
 export interface ExplorerSettings {
   /**

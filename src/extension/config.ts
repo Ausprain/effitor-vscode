@@ -22,7 +22,7 @@ const getSettings = (): ExtensionSettings => {
     preview: {
       updateTimeout: config.get("preview.updateTimeout", 500),
       updateInterval: config.get("preview.updateInterval", 1500),
-      backgroundPrevew: config.get("preview.backgroundPrevew", true),
+      backgroundPreview: config.get("preview.backgroundPreview", true),
     },
     explorer: {
       allowMarkdown: config.get("explorer.allowMarkdown", false),
