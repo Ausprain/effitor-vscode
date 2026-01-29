@@ -13,7 +13,9 @@ vsc-extension-quickstart.md
 **/*.ts
 **/.vscode-test.*
 
+**/tsconfig.*.json
 webview/**
 devlogs/**
 .oxfmtrc.json
 .oxlintrc.json
+lefthook.yml

@@ -165,7 +165,7 @@
     ]
   },
   "activationEvents": [],
-  "icon": "media/effitor-icon.svg",
+  "icon": "media/icon.png",
   "engines": {
     "vscode": "^1.80.0"
   }
