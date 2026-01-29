@@ -1,11 +1,11 @@
 import path from "path"
 
-import type { ConfigManager } from "../config"
 import type { ExplorerSettings } from "@/shared/settings"
 import * as vscode from "vscode"
 
 import { CONSTANTS } from "@/shared"
 
+import { extensionConfig } from "../config"
 import { extensionConstant } from "../constant"
 
 let allowMarkdown: undefined | boolean = false
@@ -44,10 +44,10 @@ export class EffitorTreeDataProvider implements vscode.TreeDataProvider<EffitorT
   readonly onDidChangeTreeData: vscode.Event<EffitorTreeItem | undefined | null | void> =
     this._onDidChangeTreeData.event
 
-  public static register(context: vscode.ExtensionContext, config: ConfigManager) {
-    const treeDataProvider = new EffitorTreeDataProvider(config.settings.explorer)
-    allowMarkdown = config.settings.explorer?.allowMarkdown
-    config.onDidChange((settings) => {
+  public static register(context: vscode.ExtensionContext) {
+    const treeDataProvider = new EffitorTreeDataProvider(extensionConfig.settings.explorer)
+    allowMarkdown = extensionConfig.settings.explorer?.allowMarkdown
+    extensionConfig.onDidChange((settings) => {
       treeDataProvider._adoptSettings(settings.explorer)
       allowMarkdown = settings.explorer?.allowMarkdown
     })

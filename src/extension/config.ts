@@ -3,44 +3,11 @@ import * as vscode from "vscode"
 
 import { CONSTANTS } from "@/shared"
 
-export type ConfigManager = {
+export type ExtensionConfig = {
   settings: ExtensionSettings
+  init: (context: vscode.ExtensionContext) => void
   onDidChange: (listener: (settings: ExtensionSettings) => void) => void
-  removeChangeListener: (listener: Parameters<ConfigManager["onDidChange"]>[0]) => void
-}
-
-/**
- * 获取配置管理器
- */
-export const getConfigManager = (context: vscode.ExtensionContext) => {
-  const listeners: Parameters<ConfigManager["onDidChange"]>[0][] = []
-
-  const _config: ConfigManager = {
-    settings: getSettings(),
-    onDidChange: (listener) => {
-      listeners.push(listener)
-    },
-    removeChangeListener: (listener) => {
-      const filter = listeners.filter((cb) => cb !== listener)
-      listeners.length = 0
-      listeners.push(...filter)
-    },
-  }
-  vscode.workspace.onDidChangeConfiguration(
-    (e) => {
-      if (e.affectsConfiguration(CONSTANTS.EXTENSION_ID)) {
-        const settings = getSettings()
-        _config.settings = settings
-        for (const listener of listeners) {
-          listener(settings)
-        }
-      }
-    },
-    undefined,
-    context.subscriptions,
-  )
-
-  return _config
+  removeChangeListener: (listener: Parameters<ExtensionConfig["onDidChange"]>[0]) => void
 }
 
 const getSettings = (): ExtensionSettings => {
@@ -63,4 +30,30 @@ const getSettings = (): ExtensionSettings => {
       excludes: config.get("explorer.excludes", void 0),
     },
   }
+}
+const listeners: Parameters<ExtensionConfig["onDidChange"]>[0][] = []
+
+export const extensionConfig: ExtensionConfig = {
+  settings: getSettings(),
+  init(context) {
+    context.subscriptions.push(
+      vscode.workspace.onDidChangeConfiguration((e) => {
+        if (e.affectsConfiguration(CONSTANTS.EXTENSION_ID)) {
+          const settings = getSettings()
+          this.settings = settings
+          for (const listener of listeners) {
+            listener(settings)
+          }
+        }
+      }),
+    )
+  },
+  onDidChange: (listener) => {
+    listeners.push(listener)
+  },
+  removeChangeListener: (listener) => {
+    const filter = listeners.filter((cb) => cb !== listener)
+    listeners.length = 0
+    listeners.push(...filter)
+  },
 }

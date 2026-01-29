@@ -1,21 +1,17 @@
-import type { ConfigManager } from "../config"
 import type { EditorReceiveMessages, EditorSendMessages } from "@/shared/ports"
 import type { ExtensionSettings } from "@/shared/settings"
 import * as vscode from "vscode"
 
 import { CONSTANTS } from "@/shared"
 
+import { extensionConfig } from "../config"
 import { extensionConstant } from "../constant"
-import { getIpcMain, isDarkTheme } from "../utils"
-import { getNonce } from "../utils"
+import { getIpcMain, getNonce, isDarkTheme } from "../utils"
 
 type EditorIPC = ReturnType<typeof getIpcMain<EditorReceiveMessages, EditorSendMessages>>
 
 export class EffitorTextEditorProvider implements vscode.CustomTextEditorProvider {
-  static readonly config: ConfigManager
-  public static register(context: vscode.ExtensionContext, config: ConfigManager) {
-    // @ts-ignore init
-    this.config = config
+  public static register(context: vscode.ExtensionContext) {
     context.subscriptions.push(
       vscode.window.registerCustomEditorProvider(
         CONSTANTS.EDITOR_VIEW_TYPE,
@@ -61,7 +57,7 @@ export class EffitorTextEditorProvider implements vscode.CustomTextEditorProvide
       ),
     )
     webviewPanel.onDidDispose(() => {
-      EffitorTextEditorProvider.config.removeChangeListener(listener)
+      extensionConfig.removeChangeListener(listener)
     })
   }
 
@@ -122,7 +118,7 @@ export class EffitorTextEditorProvider implements vscode.CustomTextEditorProvide
       ipc.send({
         type: "updateConfig",
         colorScheme: isDarkTheme() ? "dark" : "light",
-        ...EffitorTextEditorProvider.config.settings.editor,
+        ...extensionConfig.settings.editor,
       })
       // 初始化内容
       this._updateContent(document, ipc)
@@ -162,7 +158,7 @@ export class EffitorTextEditorProvider implements vscode.CustomTextEditorProvide
         ...settings.editor,
       })
     }
-    EffitorTextEditorProvider.config.onDidChange(configListener)
+    extensionConfig.onDidChange(configListener)
     return configListener
   }
 
