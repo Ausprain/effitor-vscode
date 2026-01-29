@@ -11,10 +11,11 @@ import { EffitorPreviewPanel } from "./preview/EffitorPreviewPanel"
 // This method is called when your extension is activated
 // Your extension is activated the very first time the command is executed
 export function activate(context: vscode.ExtensionContext) {
-  extensionConfig.init(context)
-  console.warn("config", extensionConfig)
   // 初始化全局常量
   extensionConstant.init(context)
+  // 初始化扩展配置
+  extensionConfig.init(context)
+  // console.warn("config", extensionConfig)
   EffitorPreviewPanel.register(context)
   EffitorTextEditorProvider.register(context)
   EffitorTreeDataProvider.register(context)
