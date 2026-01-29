@@ -67,7 +67,7 @@
         "displayName": "Effitor",
         "selector": [
           {
-            "filenamePattern": "*.{md,et}"
+            "filenamePattern": "*.{et}"
           }
         ],
         "priority": "option"
@@ -104,25 +104,68 @@
       {
         "title": "Effitor",
         "properties": {
+          "effitor-vscode.colorScheme": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark"
+            ],
+            "markdownEnumDescriptions": [
+              "force light mode",
+              "force dark mode"
+            ],
+            "markdownDescription": "Force the color mode in Effitor, default to follow VS Code's color mode"
+          },
           "effitor-vscode.editor.autoSave": {
-            "type": "number"
+            "type": "number",
+            "default": 5000,
+            "markdownDescription": "Auto save interval, the minimum value is 2000ms."
           },
           "effitor-vscode.editor.assetsDir": {
             "type": "string",
-            "default": "${workspace}/assets"
+            "default": "${workspace}/assets",
+            "markdownDescription": "File pasted to Effitor would be saved to this directory. *This function has not yet been implemented.*"
           },
           "effitor-vscode.preview.updateTimeout": {
-            "type": "number"
+            "type": "number",
+            "default": 500,
+            "markdownDescription": "The update delay of the preview."
           },
           "effitor-vscode.preview.updateInterval": {
-            "type": "number"
+            "type": "number",
+            "default": 1500,
+            "markdownDescription": "The force update delay of the preview, must be greater than `updateTimeout`"
+          },
+          "effitor-vscode.preview.backgroundPrevew": {
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "Whether to update the preview in the background."
+          },
+          "effitor-vscode.explorer.allowMarkdown": {
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "Whether to allow open the markdown file by Effitor from explorer."
+          },
+          "effitor-vscode.explorer.includes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "markdownDescription": "Where to search the Effitor Files (`.md` and `.et`), default search the whole workspace."
+          },
+          "effitor-vscode.explorer.excludes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "markdownDescription": "Where to exclude the Effitor Files (`.md` and `.et`), always exclude some lib directory like `node_modules`."
           }
         }
       }
     ]
   },
   "activationEvents": [],
-  "icon": "media/effitor-logo-192.svg",
+  "icon": "media/effitor-icon.svg",
   "engines": {
     "vscode": "^1.80.0"
   }

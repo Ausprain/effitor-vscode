@@ -39,8 +39,14 @@ export interface PreviewSettings extends EffitorSettings {
   backgroundPrevew?: boolean
 }
 export interface ExplorerSettings {
-  /** 是否禁用activity bar导览side bar */
-  disabled?: boolean
+  /**
+   * 是否允许通过Effitor打开.md文件；默认为false；
+   * Effitor的md互转功能依赖于插件实现，它不是完全无损的，对于已有内容的md文件，通过Effitor打开后再保存，
+   * 即使没有编辑，内容也可能发生改变。
+   * 当设定为false时（默认），只允许用Effitor打开后缀名为.et的文本文件，.md依旧通过vscode默认编辑器打开。
+   * 但无论如何，explorer始终会显示工作区下的.md,.et文件
+   */
+  allowMarkdown?: boolean
   /**
    * 指定从哪些目录中查找markdown文件，默认查找当前工作区;
    * 每一项必须是从工作区根目录开始的路径，如`docs, dir/docs`

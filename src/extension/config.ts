@@ -37,6 +37,7 @@ export const getConfigManager = (context: vscode.ExtensionContext) => {
 
 const getSettings = (): VSEffitorSettings => {
   const config = vscode.workspace.getConfiguration("effitor")
+  // TODO 需要校验，config.get不会检查类型是否正确
   return {
     editor: {
       autoSave: config.get("editor.autoSave", 5000),
@@ -45,6 +46,12 @@ const getSettings = (): VSEffitorSettings => {
     preview: {
       updateTimeout: config.get("preview.updateTimeout", 500),
       updateInterval: config.get("preview.updateInterval", 1500),
+      backgroundPrevew: config.get("preview.backgroundPrevew", true),
+    },
+    explorer: {
+      allowMarkdown: config.get("explorer.allowMarkdown", false),
+      includes: config.get("explorer.includes", void 0),
+      excludes: config.get("explorer.excludes", void 0),
     },
   }
 }

@@ -8,32 +8,27 @@ import { CONSTANTS } from "@/shared"
 
 import { extensionConstant } from "../constant"
 
+let allowMarkdown: undefined | boolean = false
 class EffitorTreeItem extends vscode.TreeItem {
-  constructor(label: string, options?: vscode.TreeItem, canOpen = false) {
+  constructor(label: string, options?: vscode.TreeItem) {
     super(label, options?.collapsibleState)
     Object.assign(this, options)
-    if (canOpen) {
-      this.command = {
-        command: CONSTANTS.COMMAND_OPEN_FILE,
-        title: "Open with Effitor",
-        arguments: [this.resourceUri],
-      }
-    }
   }
 
   public static uriToTreeItem(uri: vscode.Uri) {
     const isMd = uri.path.endsWith(".md")
     const isEt = uri.path.endsWith(".et")
     if (isMd || isEt) {
-      return new EffitorTreeItem(
-        path.basename(uri.path),
-        {
-          collapsibleState: vscode.TreeItemCollapsibleState.None,
-          resourceUri: uri,
-          iconPath: isEt ? extensionConstant.iconUri! : vscode.ThemeIcon.File,
+      return new EffitorTreeItem(path.basename(uri.path), {
+        collapsibleState: vscode.TreeItemCollapsibleState.None,
+        resourceUri: uri,
+        iconPath: isEt ? extensionConstant.iconUri! : vscode.ThemeIcon.File,
+        command: {
+          command: isEt || allowMarkdown ? CONSTANTS.COMMAND_OPEN_FILE : "vscode.open",
+          title: `Open ${isEt || allowMarkdown ? "by Effitor" : "File"}`,
+          arguments: [uri],
         },
-        true,
-      )
+      })
     }
     return new EffitorTreeItem(path.basename(uri.path), {
       collapsibleState: vscode.TreeItemCollapsibleState.Collapsed,
@@ -51,8 +46,10 @@ export class EffitorTreeDataProvider implements vscode.TreeDataProvider<EffitorT
 
   public static register(context: vscode.ExtensionContext, config: ConfigManager) {
     const treeDataProvider = new EffitorTreeDataProvider(config.settings.explorer)
+    allowMarkdown = config.settings.explorer?.allowMarkdown
     config.onDidChange((settings) => {
       treeDataProvider._adoptSettings(settings.explorer)
+      allowMarkdown = settings.explorer?.allowMarkdown
     })
     context.subscriptions.push(
       vscode.window.registerTreeDataProvider(CONSTANTS.VIEW_TREE_VIEW_ID, treeDataProvider),
@@ -95,9 +92,11 @@ export class EffitorTreeDataProvider implements vscode.TreeDataProvider<EffitorT
     if (includes) {
       this.include = `{${includes.join(",")}}/**/*.{md,et}`
     }
+    const excludeSet = new Set(this._buildinExcludes)
     if (excludes) {
-      this.exclude = `**/{${[...new Set([...this._buildinExcludes, ...excludes])].join(",")}}/**`
+      excludes.forEach((exclude) => excludeSet.add(exclude))
     }
+    this.exclude = `**/{${[...excludeSet.values()].join(",")}}/**`
   }
 
   refresh(): void {
