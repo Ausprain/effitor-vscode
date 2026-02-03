@@ -148,9 +148,9 @@ export class EffitorTreeDataProvider implements vscode.TreeDataProvider<EffitorT
     const fileUris: vscode.Uri[] = []
     // 目录去重
     const dirMap: Record<string, string> = {}
-    // vscode.workspace.findFiles的结果是逆序的，这里倒序插入
-    for (let i = files.length - 1; i >= 0; i--) {
-      const file = files[i]!
+    // vscode.workspace.findFiles的结果可能是无序的
+    files.sort((a, b) => a.fsPath.localeCompare(b.fsPath))
+    for (const file of files) {
       const parts = path.relative(baseUri.fsPath, file.fsPath).split(path.sep)
       if (parts.length <= 1) {
         fileUris.push(file)
